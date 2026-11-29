@@ -48,13 +48,68 @@ async function handleLogin(req, res) {
     const passwordMatches = await bcrypt.compare(password, user.passwordHash || '');
 
     if (!passwordMatches) {
-      const attempts = (user.failedLoginAttempts || 0) + 1;
-      const update = { failedLoginAttempts: attempts };
-      if (attempts >= MAX_FAILED_ATTEMPTS) {
-        update.lockUntil = new Date(Date.now() + LOCK_DURATION_MS);
-      }
+  const now = new Date();
+  const newLockUntil = new Date(now.getTime() + LOCK_DURATION_MS);
 
-      await users.updateOne({ _id: user._id }, { $set: update });
+  // Increment the counter and apply the lock atomically.
+  // The pipeline prevents concurrent requests from overwriting each other's counts.
+  const updateResult = await users.updateOne(
+    {
+      _id: user._id,
+      $or: [
+        { lockUntil: { $exists: false } },
+        { lockUntil: null },
+        { lockUntil: { $lte: now } },
+      ],
+    },
+    [
+      {
+        $set: {
+          failedLoginAttempts: {
+            $add: [{ $ifNull: ['$failedLoginAttempts', 0] }, 1],
+          },
+        },
+      },
+      {
+        $set: {
+          lockUntil: {
+            $cond: [
+              { $gte: ['$failedLoginAttempts', MAX_FAILED_ATTEMPTS] },
+              newLockUntil,
+              '$lockUntil',
+            ],
+          },
+        },
+      },
+    ]
+  );
+
+  // Another concurrent request may have locked the account first.
+  const updatedUser = await users.findOne({ _id: user._id });
+
+  if (
+    updateResult.matchedCount === 0 ||
+    (updatedUser?.lockUntil && new Date(updatedUser.lockUntil) > new Date())
+  ) {
+    const lockUntil = updatedUser?.lockUntil
+      ? new Date(updatedUser.lockUntil)
+      : null;
+
+    if (lockUntil && lockUntil > new Date()) {
+      const retrySeconds = Math.ceil(
+        (lockUntil.getTime() - Date.now()) / 1000
+      );
+
+      res.setHeader('Retry-After', String(Math.max(1, retrySeconds)));
+
+      return res.status(423).json({
+        error: 'Account temporarily locked due to too many failed login attempts.',
+      });
+    }
+  }
+
+  return res.status(401).json({ error: 'Invalid credentials' });
+}
 
       if (attempts >= MAX_FAILED_ATTEMPTS) {
         res.setHeader('Retry-After', String(LOCK_DURATION_MS / 1000));
