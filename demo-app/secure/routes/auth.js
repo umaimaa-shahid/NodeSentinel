@@ -126,14 +126,6 @@ async function handleLogin(req, res) {
   return res.status(401).json({ error: 'Invalid credentials' });
 }
 
-      if (attempts >= MAX_FAILED_ATTEMPTS) {
-        res.setHeader('Retry-After', String(LOCK_DURATION_MS / 1000));
-        return res.status(423).json({
-          error: 'Account temporarily locked due to too many failed login attempts.',
-        });
-      }
-
-      return res.status(401).json({ error: 'Invalid credentials' });
     }
 
     if (user.failedLoginAttempts || user.lockUntil) {
