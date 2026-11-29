@@ -66,8 +66,23 @@ async function handleLogin(req, res) {
       {
         $set: {
           failedLoginAttempts: {
-            $add: [{ $ifNull: ['$failedLoginAttempts', 0] }, 1],
-          },
+  $cond: [
+    {
+      $and: [
+        { $ne: [{ $ifNull: ['$lockUntil', null] }, null] },
+        { $lte: ['$lockUntil', now] },
+      ],
+    },
+    1,
+    {
+      $add: [
+        { $ifNull: ['$failedLoginAttempts', 0] },
+        1,
+      ],
+    },
+  ],
+},
+          
         },
       },
       {
