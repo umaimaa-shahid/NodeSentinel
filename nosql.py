@@ -71,7 +71,7 @@ class NoSQLInjectionModule(ScannerModule):
             body = resp.text.lower()
             sig = next((s for s in ERROR_SIGNATURES if s in body and s not in base_text), None)
             auth_bypass = baseline.status_code >= 400 and resp.status_code < 400
-            status_diff = resp.status_code != baseline.status_code and resp.status_code < 500
+            status_diff = resp.status_code != baseline.status_code and resp.status_code < 400
             size_diff = (
                 resp.status_code == baseline.status_code and len(baseline.content) > 0
                 and abs(len(resp.content) - len(baseline.content)) / len(baseline.content) > 0.5

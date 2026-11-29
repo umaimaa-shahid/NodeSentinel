@@ -125,8 +125,8 @@ class JWTCheckModule(ScannerModule):
         if not path:
             return [Finding(self.name, "alg:none test skipped", "info", self.cfg.target,
                             "Provide --protected-path (an endpoint requiring auth) to enable it.")]
-        valid = self.client.request("GET", path, headers=self._auth_headers(token))
-        anon = self.client.request("GET", path)
+        valid = self.client.request("GET", path, stateless=True, headers=self._auth_headers(token))
+        anon = self.client.request("GET", path, stateless=True)
         if valid is None or anon is None:
             return []
         if valid.status_code >= 400:
@@ -138,7 +138,7 @@ class JWTCheckModule(ScannerModule):
         for alg in ("none", "None", "NONE", "nOnE"):
             forged = f"{b64url_encode(json.dumps({'alg': alg, 'typ': 'JWT'}).encode())}." \
                      f"{b64url_encode(json.dumps(payload).encode())}."
-            resp = self.client.request("GET", path, headers=self._auth_headers(forged))
+            resp = self.client.request("GET", path, stateless=True, headers=self._auth_headers(forged))
             if resp is not None and 200 <= resp.status_code < 300:
                 return [Finding(self.name, "Server accepts unsigned JWT (alg: none)", "critical",
                                 path, f"alg='{alg}' token returned {resp.status_code} "

@@ -10,6 +10,7 @@ DEFAULT_WEAK_SECRETS = [
     "secret", "password", "123456", "12345678", "admin", "changeme", "jwt",
     "jwt_secret", "jwtsecret", "your-256-bit-secret", "supersecret", "mysecret",
     "key", "test", "default", "letmein", "qwerty", "node", "express", "token",
+    "secret123", "password123", "admin123",
 ]
 
 

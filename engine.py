@@ -23,6 +23,9 @@ class Finding:
     endpoint: str
     evidence: str
     remediation: str = ""
+    finding_id: str = ""
+    description: str = ""
+    category: str = ""
 
 
 class HttpClient:
@@ -39,10 +42,15 @@ class HttpClient:
             return path
         return urljoin(self.cfg.target + "/", path.lstrip("/"))
 
-    def request(self, method: str, path: str, **kwargs) -> Optional[requests.Response]:
+    def request(self, method: str, path: str, stateless: bool = False,
+                **kwargs) -> Optional[requests.Response]:
         url = self.url(path)
+        sess = self.session
+        if stateless:  # no stored cookies, so "anonymous" really is anonymous
+            sess = requests.Session()
+            sess.headers.update(self.session.headers)
         try:
-            return self.session.request(
+            return sess.request(
                 method.upper(), url,
                 timeout=self.cfg.timeout,
                 verify=self.cfg.verify_tls,
@@ -79,6 +87,8 @@ class ScannerModule(ABC):
 MODULE_REGISTRY: Dict[str, str] = {
     "nosql": "nosql:NoSQLInjectionModule",
     "jwt": "jwt_check:JWTCheckModule",
+    "headers": "nodesentinel.modules.adapters:HeadersModule",
+    "bruteforce": "nodesentinel.modules.adapters:BruteForceModule",
 }
 
 
