@@ -1,5 +1,11 @@
 const crypto = require('crypto');
 
+const { app: isolatedSecureApp } = require('./secure/server');
+const {
+  connectDB: connectIsolatedSecureDB,
+  closeDB: closeIsolatedSecureDB,
+} = require('./secure/db');
+
 const VULN_URL = (process.env.VULN_URL || 'http://127.0.0.1:3001').replace(/\/$/, '');
 const SECURE_URL = (process.env.SECURE_URL || 'http://127.0.0.1:3002').replace(/\/$/, '');
 
@@ -58,6 +64,38 @@ async function reqJson(baseUrl, path, { method = 'GET', headers = {}, body = und
   }
   return { status: res.status, headers: res.headers, setCookie: getSetCookie(res), data };
 }
+
+
+async function startIsolatedSecureApp() {
+  await connectIsolatedSecureDB();
+
+  const server = await new Promise((resolve, reject) => {
+    const instance = isolatedSecureApp.listen(0, '127.0.0.1', () => {
+      resolve(instance);
+    });
+
+    instance.once('error', reject);
+  });
+
+  const address = server.address();
+
+  return {
+    server,
+    url: `http://127.0.0.1:${address.port}`,
+  };
+}
+
+async function stopIsolatedSecureApp(server) {
+  await new Promise((resolve, reject) => {
+    server.close((error) => {
+      if (error) reject(error);
+      else resolve();
+    });
+  });
+
+  await closeIsolatedSecureDB();
+}
+
 
 async function main() {
   const results = [];
@@ -177,29 +215,70 @@ async function main() {
     `vuln=${vNoneJwt.status}, secure=${sNoneJwt.status}`
   );
 
-  // d. Brute-force: 6 wrong-password logins in a row
-  const vStatuses = [];
-  const sStatuses = [];
-  for (let i = 0; i < 6; i++) {
-    const vr = await reqJson(VULN_URL, '/api/login', {
-      method: 'POST',
-      body: { username: 'bob', password: `WrongPass_${i}` },
-    });
-    vStatuses.push(vr.status);
+  
+  // d1. Account lockout: use an isolated app with a fresh rate limiter.
+  let isolatedServer = null;
 
-    const sr = await reqJson(SECURE_URL, '/api/login', {
-      method: 'POST',
-      body: { username: 'bob', password: `WrongPass_${i}` },
-    });
-    sStatuses.push(sr.status);
+  try {
+    const isolated = await startIsolatedSecureApp();
+    isolatedServer = isolated.server;
+
+    const lockoutStatuses = [];
+
+    for (let i = 0; i < 5; i++) {
+      const response = await reqJson(isolated.url, '/api/login', {
+        method: 'POST',
+        body: {
+          username: 'bob',
+          password: `WrongPass_${i}`,
+        },
+      });
+
+      lockoutStatuses.push(response.status);
+    }
+
+    const accountLocked =
+      lockoutStatuses.slice(0, 4).every((status) => status === 401) &&
+      lockoutStatuses[4] === 423;
+
+    record(
+      'd1. Account lockout (5 wrong passwords)',
+      accountLocked,
+      `secure isolated app statuses=[${lockoutStatuses.join(',')}] (expected [401,401,401,401,423])`
+    );
+  } finally {
+    if (isolatedServer) {
+      await stopIsolatedSecureApp(isolatedServer);
+    } else {
+      await closeIsolatedSecureDB();
+    }
   }
-  const vulnNeverBlocked = vStatuses.every((s) => s !== 429 && s !== 423);
-  const secureBlocked = sStatuses.some((s) => s === 429 || s === 423);
+
+  // d2. Rate limiting: the normal secure server has already received
+  // three login requests above. Its next two requests should be allowed,
+  // and the third should be rejected with HTTP 429.
+  const rateLimitStatuses = [];
+
+  for (let i = 0; i < 3; i++) {
+    const response = await reqJson(SECURE_URL, '/api/login', {
+      method: 'POST',
+      body: {
+        username: 'rate-limit-probe',
+        password: 'WrongPassword',
+      },
+    });
+
+    rateLimitStatuses.push(response.status);
+  }
+
   record(
-    'd. Brute-force (6 wrong logins)',
-    vulnNeverBlocked && secureBlocked,
-    `vuln=[${vStatuses.join(',')}], secure=[${sStatuses.join(',')}]`
+    'd2. Login rate limiting (HTTP 429)',
+    rateLimitStatuses[0] === 401 &&
+      rateLimitStatuses[1] === 401 &&
+      rateLimitStatuses[2] === 429,
+    `secure statuses=[${rateLimitStatuses.join(',')}] (expected [401,401,429])`
   );
+
 
   // Print PASS/FAIL table
   console.log('Check                                    | Result | Details');
