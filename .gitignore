@@ -1,5 +1,9 @@
-<CodeBlock language="gitignore" editable>
 # Python
 __pycache__/
 *.py[cod]
 *.pyo
+.venv/
+
+# local scan configurations
+scan-vulnerable.json
+scan-secure.json
