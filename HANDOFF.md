@@ -77,8 +77,6 @@ NodeSentinel/
 ├── nosql.py
 ├── README.md
 ├── requirements.txt
-├── scan-secure.json
-├── scan-vulnerable.json
 └── test.md
 ```
 
@@ -5710,7 +5708,7 @@ class NoSQLInjectionModule(ScannerModule):
 ````markdown
 # NodeSentinel
 
-NodeSentinel is a command-line security scanner for Node.js and Express APIs. It helps identify common web application security weaknesses and generates severity-ranked findings in text or JSON format.
+NodeSentinel is a command-line security scanner for Node.js and Express APIs. It identifies common web application security weaknesses and generates severity-ranked findings as text, JSON, or HTML.
 
 The project also provides two functionally identical Express + MongoDB demo applications: one intentionally vulnerable and one hardened. These applications allow NodeSentinel to be evaluated against known security weaknesses and their corresponding protections.
 
@@ -5730,6 +5728,8 @@ The project also provides two functionally identical Express + MongoDB demo appl
 - Human-readable text output.
 - Structured JSON reports.
 - Severity-ranked findings.
+- A self-contained HTML report: `-o html` prints HTML to standard output.
+- An HTML report: `-o html` prints a self-contained HTML report to standard output.
 
 ### Demo Applications
 
@@ -6029,7 +6029,7 @@ Command-line flags override configuration-file values.
 | `--wordlist` | Additional weak-secret candidates |
 | `--timeout` | HTTP request timeout |
 | `--insecure` | Disable TLS certificate verification |
-| `-o, --output` | Output format: `text` or `json` |
+| `-o, --output` | Output format: `text`, `json`, or `html` |
 
 Run the following for the complete built-in help:
 
@@ -6191,8 +6191,8 @@ No detection rates, false-positive rates, or successful experimental results are
     "Brute Force Exposure"
   ],
   "test_environment": {
-    "vulnerable_application": "Afaf's vulnerable Express application",
-    "hardened_application": "Afaf's hardened Express application",
+    "vulnerable_application": "demo-app/vulnerable Express application",
+    "hardened_application": "demo-app/secure Express application",
     "scanner": "NodeSentinel Python CLI",
     "testing_method": "Automated scanning with controlled test requests"
   },
@@ -6342,58 +6342,12 @@ No detection rates, false-positive rates, or successful experimental results are
 requests>=2.31.0,<3.0
 ```
 
-## NodeSentinel/scan-secure.json
-
-```json
-{
-  "target": "http://127.0.0.1:3002",
-  "login_path": "/api/login",
-  "login_creds": {
-    "username": "admin",
-    "password": "Admin@123"
-  },
-  "token_field": "token",
-  "protected_path": "/api/profile",  "endpoints": [
-    { "path": "/api/login", "method": "POST", "location": "json" },
-    { "path": "/api/users/search", "method": "GET", "location": "query",
-      "params": { "username": "nobody" } },
-    { "path": "/api/products/search", "method": "GET", "location": "query",
-      "params": { "q": "nonexistent_item_999" } }
-  ]
-
-}
-
-```
-
-## NodeSentinel/scan-vulnerable.json
-
-```json
-{
-  "target": "http://127.0.0.1:3001",
-  "login_path": "/api/login",
-  "login_creds": {
-    "username": "admin",
-    "password": "Admin@123"
-  },
-  "token_field": "token",
-  "protected_path": "/api/profile",
-    "endpoints": [
-    { "path": "/api/login", "method": "POST", "location": "json" },
-    { "path": "/api/users/search", "method": "GET", "location": "query",
-      "params": { "username": "nobody" } },
-    { "path": "/api/products/search", "method": "GET", "location": "query",
-      "params": { "q": "nonexistent_item_999" } }
-  ]
-}
-
-```
-
 ## NodeSentinel/test.md
 
 ````markdown
 # NodeSentinel Demo-App Verification & Test Results
 
-This document records the live end-to-end verification results executed against both Express + MongoDB demo applications on branch `demo-app`.
+This document records live end-to-end verification concepts for both Express + MongoDB demo applications. The authoritative automated implementation is `demo-app/verify.js`, run with `npm run verify`.
 
 ## Test Environment
 
@@ -6456,7 +6410,9 @@ Verified documents in both databases:
 
 ## 4. Live Database Verification Results (`npm run verify`)
 
-### PASS / FAIL Summary Table (9/9 Passed)
+### Automated PASS / FAIL Summary
+
+The current verification script runs 10 checks: health, normal login, cookie flags, two NoSQL login payloads, product `$where`, weak-secret JWT, `alg:none`, account lockout, and IP rate limiting.
 
 | Check | Result | Real Output / Details |
 | --- | --- | --- |
@@ -6465,7 +6421,8 @@ Verified documents in both databases:
 | b1. NoSQL login (`{"$ne": null}`) | **PASS** | `vuln=200, secure=400` |
 | b2. NoSQL login (`{"$gt": ""}`) | **PASS** | `vuln=200, secure=400` |
 | c. Products search (`$where`) | **PASS** | `vuln(baseline=0, where=10), secure(where=0)` |
-| d. Brute-force (6 wrong logins) | **PASS** | `vuln=[401,401,401,401,401,401], secure=[401,401,429,429,429,429]` |
+| d1. Account lockout (isolated secure app) | **PASS** | `secure=[401,401,401,401,423]` |
+| d2. IP rate limiting (normal secure server) | **PASS** | `secure=[401,401,429]` |
 | e1. JWT weak secret (`"secret123"`) | **PASS** | `vuln=200, secure=401` |
 | e2. JWT `alg:none` acceptance/rejection | **PASS** | `vuln=200, secure=401` |
 | f. Set-Cookie security flags | **PASS** | `vuln(H=false,S=false,SS=false) vs secure(H=true,S=true,SS=true)` |
@@ -6516,7 +6473,7 @@ To confirm that both applications fail closed on malformed requests and that `se
 
 Useful for the project's security analysis (false negatives & test-environment limitations):
 
-1. **Weak JWT wordlist mismatch (potential false negative):** `vulnerable/` signs tokens with `secret123` by default. If the scanner runs without `--wordlist` containing `secret123`, its default 20-word list will miss the weak secret unless `secret123` is added or `JWT_SECRET=secret` is set.
+1. **Weak JWT wordlist mismatch (potential false negative):** `vulnerable/` signs tokens with `secret123` by default. The scanner detects this secret through its built-in wordlist. Weak-secret detection remains limited to supplied or built-in candidates.
 2. **HSTS & `Secure` cookie over local HTTP:** Both demo servers run over `http://127.0.0.1`. While `secure/` sends `Strict-Transport-Security` and `Set-Cookie: ...; Secure`, browsers and HTTPS-only checks (such as `HDR-003`) require TLS/HTTPS to evaluate HSTS enforcement.
 3. **IP rate-limit vs. account lockout ordering:** When running multiple login tests from a single local IP (`127.0.0.1`), `express-rate-limit` (5 requests / 15 min) can return `429` before a specific user hits 5 wrong passwords (`423`). Restarting `secure/` clears the in-memory IP window, and `npm run seed` clears MongoDB's `lockUntil` field.
 

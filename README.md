@@ -1,6 +1,6 @@
 # NodeSentinel
 
-NodeSentinel is a command-line security scanner for Node.js and Express APIs. It helps identify common web application security weaknesses and generates severity-ranked findings in text or JSON format.
+NodeSentinel is a command-line security scanner for Node.js and Express APIs. It identifies common web application security weaknesses and generates severity-ranked findings as text, JSON, or an HTML report.
 
 The project also provides two functionally identical Express + MongoDB demo applications: one intentionally vulnerable and one hardened. These applications allow NodeSentinel to be evaluated against known security weaknesses and their corresponding protections.
 
@@ -20,7 +20,7 @@ The project also provides two functionally identical Express + MongoDB demo appl
 - Human-readable text output.
 - Structured JSON reports.
 - Severity-ranked findings.
-- Self-contained HTML report (-o html > report.html)
+- A self-contained HTML report: `-o html` prints HTML to standard output.
 
 ### Demo Applications
 
@@ -45,15 +45,11 @@ NodeSentinel/
 ├── tests/
 ├── reports/
 ├── demo-app/            # vulnerable/ and secure/ targets, seed.js, verify.js
-├── scan-vulnerable.json
-├── scan-secure.json
 ├── HANDOFF.md
 ├── test.md
 ├── requirements.txt
 └── README.md
 ```
-
-*The scanner's CLI entry point and any additional engine files should also be included in this structure when confirmed in the repository.*
 
 ## Requirements
 
@@ -316,6 +312,8 @@ Command-line flags override configuration-file values.
 | `--timeout`        | HTTP request timeout                            |
 | `--insecure`       | Disable TLS certificate verification            |
 | `-o, --output`     | Output format: text, json or html               |
+
+Available module names are `jwt`, `nosql`, `headers`, and `bruteforce`. The default is to run all four modules. Pass module names as a comma-separated value, for example `--modules nosql,jwt`.
 
 Run the following for the complete built-in help:
 

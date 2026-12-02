@@ -1,6 +1,6 @@
 # NodeSentinel Demo-App Verification & Test Results
 
-This document records the live end-to-end verification results executed against both Express + MongoDB demo applications on branch `demo-app`.
+This document records live end-to-end verification concepts for both Express + MongoDB demo applications. The authoritative automated implementation is `demo-app/verify.js`, run with `npm run verify`.
 
 ## Test Environment
 
@@ -63,19 +63,22 @@ Verified documents in both databases:
 
 ## 4. Live Database Verification Results (`npm run verify`)
 
-### PASS / FAIL Summary Table (9/9 Passed)
+### Automated PASS / FAIL Summary
 
-| Check                                     | Result         | Real Output / Details                                                |
-| ----------------------------------------- | -------------- | -------------------------------------------------------------------- |
-| Health check (`:3001` & `:3002`)      | **PASS** | `vuln=200(demo_vulnerable), secure=200(demo_secure)`               |
-| a. Normal login (`admin/Admin@123`)     | **PASS** | `vuln=200 token=true, secure=200 token=true`                       |
-| b1. NoSQL login (`{"$ne": null}`)       | **PASS** | `vuln=200, secure=400`                                             |
-| b2. NoSQL login (`{"$gt": ""}`)         | **PASS** | `vuln=200, secure=400`                                             |
-| c. Products search (`$where`)           | **PASS** | `vuln(baseline=0, where=10), secure(where=0)`                      |
-| d. Brute-force (6 wrong logins)           | **PASS** | `vuln=[401,401,401,401,401,401], secure=[401,401,429,429,429,429]` |
-| e1. JWT weak secret (`"secret123"`)     | **PASS** | `vuln=200, secure=401`                                             |
-| e2. JWT `alg:none` acceptance/rejection | **PASS** | `vuln=200, secure=401`                                             |
-| f. Set-Cookie security flags              | **PASS** | `vuln(H=false,S=false,SS=false) vs secure(H=true,S=true,SS=true)`  |
+The current verification script runs 10 checks: health, normal login and cookie flags, two login operator payloads, product `$where`, weak-secret JWT, `alg:none`, account lockout, and IP rate limiting.
+
+| Check | Automated assertion |
+| --- | --- |
+| Health check (`:3001` & `:3002`) | Both return HTTP 200 and expose their database name. |
+| Normal login (`admin/Admin@123`) | Both return HTTP 200 with a token. |
+| Set-Cookie security flags | Vulnerable omits HttpOnly, Secure, and SameSite; secure sets all three. |
+| NoSQL login (`{"$ne": null}`) | Vulnerable accepts; secure rejects with 400/401. |
+| NoSQL login (`{"$gt": ""}`) | Vulnerable accepts; secure rejects with 400/401. |
+| Product search `$where` payload | Vulnerable baseline has 0, payload returns 10; secure payload returns 0. |
+| JWT weak secret (`secret123`) | Vulnerable accepts the signed token; secure rejects it. |
+| JWT `alg:none` | Vulnerable accepts the unsigned token; secure rejects it. |
+| Account lockout | An isolated secure app returns 401 four times, then 423 on attempt five. |
+| IP rate limiting | In the normal secure server, the first two probes return 401 and the third returns 429. |
 
 ---
 
@@ -123,8 +126,8 @@ To confirm that both applications fail closed on malformed requests and that `se
 
 Useful for the project's security analysis (false negatives & test-environment limitations):
 
-1. **HSTS & `Secure` cookie over local HTTP:** Both demo servers run over `http://127.0.0.1`. While `secure/` sends `Strict-Transport-Security` and `Set-Cookie: ...; Secure`, browsers and HTTPS-only checks (such as `HDR-003`) require TLS/HTTPS to evaluate HSTS enforcement.
-3. **IP rate-limit vs. account lockout ordering:** When running multiple login tests from a single local IP (`127.0.0.1`), `express-rate-limit` (5 requests / 15 min) can return `429` before a specific user hits 5 wrong passwords (`423`). Restarting `secure/` clears the in-memory IP window, and `npm run seed` clears MongoDB's `lockUntil` field.
+1. **HSTS and `Secure` cookies over local HTTP:** Both demo servers run over `http://127.0.0.1`. The secure app sends HSTS and a `Secure` cookie, but browser enforcement of those settings should be verified over HTTPS.
+2. **IP rate-limit versus account lockout:** The secure app uses a per-IP limiter of five requests in 15 minutes and account lockout after five failed passwords. With repeated tests from one IP, the IP limiter can return `429` before account lockout returns `423`. Restarting the server clears the in-memory IP window; `npm run seed` clears account lockout fields.
 
 ## How to Re-Run Locally
 

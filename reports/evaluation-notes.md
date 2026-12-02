@@ -70,9 +70,9 @@ Only controlled tests against the team's own demo applications will be performed
 | EVAL-014 | JWT              | Vulnerable  | alg:none and missing exp detected         | Pass   |
 | EVAL-015 | JWT              | Hardened    | No findings                               | Pass   |
 
-## 6. Current Evaluation Status
+## 6. Recorded Evaluation Status
 
-All 15 test cases were executed against the demo applications. All intended vulnerabilities in the vulnerable app were detected (detection coverage 100%), and no false positives were reported against the hardened app. The only secure-app finding was informational (BRUTE-001, rate limiting observed).
+The 15 cases below document the intended and observed module behavior. Re-run them after scanner or demo-app changes; live API behavior is also covered by `demo-app/verify.js`. Brute-force results for the hardened app are expected to include informational or rate-limit evidence, while the vulnerable app should report missing protection.
 
 ## 7. Known Evaluation Limitations
 
