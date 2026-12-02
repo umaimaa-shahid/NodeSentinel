@@ -82,9 +82,19 @@ async function handleLogin(req, res) {
                     ],
                   },
                   1,
+                  { $add: [{ $ifNull: ["$failedLoginAttempts", 0] }, 1] },
+                ],
+              },
+              lockUntil: {
+                $cond: [
                   {
-                    $add: [{ $ifNull: ["$failedLoginAttempts", 0] }, 1],
+                    $and: [
+                      { $ne: [{ $ifNull: ["$lockUntil", null] }, null] },
+                      { $lte: ["$lockUntil", now] },
+                    ],
                   },
+                  null,
+                  { $ifNull: ["$lockUntil", null] },
                 ],
               },
             },
@@ -167,14 +177,12 @@ router.post("/login", loginRateLimiter, handleLogin);
 router.get("/profile", authenticate, async (req, res) => {
   try {
     const db = getDB();
-    const user = await db
-      .collection("users")
-      .findOne(
-        { username: String(req.user.username) },
-        {
-          projection: { passwordHash: 0, failedLoginAttempts: 0, lockUntil: 0 },
-        },
-      );
+    const user = await db.collection("users").findOne(
+      { username: String(req.user.username) },
+      {
+        projection: { passwordHash: 0, failedLoginAttempts: 0, lockUntil: 0 },
+      },
+    );
 
     if (!user) {
       return res.status(404).json({ error: "User not found" });

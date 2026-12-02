@@ -20,6 +20,7 @@ The project also provides two functionally identical Express + MongoDB demo appl
 - Human-readable text output.
 - Structured JSON reports.
 - Severity-ranked findings.
+- Self-contained HTML report (-o html > report.html)
 
 ### Demo Applications
 
@@ -33,26 +34,21 @@ The project also provides two functionally identical Express + MongoDB demo appl
 
 ```text
 NodeSentinel/
+├── main.py              # CLI entry point
+├── engine.py            # Finding model, HTTP client, module registry, engine
+├── config.py            # ScanConfig / Endpoint
+├── nosql.py             # NoSQL injection module
+├── jwt_check.py         # JWT module
 ├── nodesentinel/
-│   ├── modules/
-│   │   ├── headers.py
-│   │   └── brute_force.py
-│   └── reporter/
-│       ├── html_report.py
-│       └── json_report.py
+│   ├── modules/         # headers, brute_force, adapters
+│   └── reporter/        # html_report, json_report
 ├── tests/
-│   ├── test_modules.py
-│   └── test_reporters.py
 ├── reports/
-│   ├── evaluation-notes.md
-│   └── evaluation.json
-├── demo-app/
-│   ├── vulnerable/
-│   ├── secure/
-│   ├── package.json
-│   ├── docker-compose.yml
-│   ├── seed.js
-│   └── README.md
+├── demo-app/            # vulnerable/ and secure/ targets, seed.js, verify.js
+├── scan-vulnerable.json
+├── scan-secure.json
+├── HANDOFF.md
+├── test.md
 ├── requirements.txt
 └── README.md
 ```
@@ -107,10 +103,10 @@ pip install -r requirements.txt
 
 NodeSentinel includes two Express + MongoDB REST API variants.
 
-| Variant | Directory | Default URL | Database |
-|---|---|---|---|
+| Variant    | Directory                | Default URL               | Database            |
+| ---------- | ------------------------ | ------------------------- | ------------------- |
 | Vulnerable | `demo-app/vulnerable/` | `http://127.0.0.1:3001` | `demo_vulnerable` |
-| Secure | `demo-app/secure/` | `http://127.0.0.1:3002` | `demo_secure` |
+| Secure     | `demo-app/secure/`     | `http://127.0.0.1:3002` | `demo_secure`     |
 
 Both applications expose matching API routes. The vulnerable application contains deliberate security flaws, while the secure application implements corresponding security controls.
 
@@ -142,7 +138,7 @@ From inside `demo-app/`:
 npm run install:all
 ```
 
-### 3. Configure Environment Variables
+### Environment Variables (optional)
 
 The default settings work with local MongoDB. To customize the configuration, copy the example files:
 
@@ -194,11 +190,11 @@ curl http://127.0.0.1:3002/api/health
 
 ## Demo Test Credentials
 
-| Username | Password | Role |
-|---|---|---|
+| Username  | Password      | Role  |
+| --------- | ------------- | ----- |
 | `admin` | `Admin@123` | admin |
-| `alice` | `Alice@123` | user |
-| `bob` | `Bob@123` | user |
+| `alice` | `Alice@123` | user  |
+| `bob`   | `Bob@123`   | user  |
 
 These credentials are for the local demo environment only.
 
@@ -206,26 +202,26 @@ These credentials are for the local demo environment only.
 
 Both demo applications expose the following routes:
 
-| Method | Endpoint | Authentication | Description |
-|---|---|---|---|
-| GET | `/` | No | App status and session cookie |
-| GET | `/api/health` | No | Health check |
-| POST | `/api/login` | No | Login and JWT generation |
-| POST | `/login` | No | Login alias |
-| GET | `/api/profile` | Bearer JWT | Authenticated profile |
-| GET | `/api/users/search?name=...` | No | User search |
-| GET | `/api/products/search?q=...` | No | Product search |
+| Method | Endpoint                       | Authentication | Description                   |
+| ------ | ------------------------------ | -------------- | ----------------------------- |
+| GET    | `/`                          | No             | App status and session cookie |
+| GET    | `/api/health`                | No             | Health check                  |
+| POST   | `/api/login`                 | No             | Login and JWT generation      |
+| POST   | `/login`                     | No             | Login alias                   |
+| GET    | `/api/profile`               | Bearer JWT     | Authenticated profile         |
+| GET    | `/api/users/search?name=...` | No             | User search                   |
+| GET    | `/api/products/search?q=...` | No             | Product search                |
 
 ## Vulnerable vs. Secure Applications
 
 The demo applications cover four security vulnerability classes.
 
-| Vulnerability Class | Vulnerable Application | Secure Application |
-|---|---|---|
-| NoSQL Injection | Raw request data is used in MongoDB queries, including a `$where` filter. | Input sanitization, strict Joi validation, password hashing, and escaped regex filters. |
-| JWT Weaknesses | Weak signing secret, no expiration claim, and acceptance of unsigned tokens. | Strong environment-based secret, HS256 verification, token expiration, and rejection of `alg: none`. |
-| Headers, CORS and Cookies | Missing security headers, wildcard CORS with credentials, and insecure cookie attributes. | Helmet security headers, explicit CORS allowlist, and HttpOnly, Secure, SameSite cookie attributes. |
-| Brute-Force Exposure | No login rate limiting or account lockout. | Rate limiting, HTTP 429 responses, and account lockout after repeated failed attempts. |
+| Vulnerability Class       | Vulnerable Application                                                                    | Secure Application                                                                                     |
+| ------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| NoSQL Injection           | Raw request data is used in MongoDB queries, including a `$where` filter.               | Input sanitization, strict Joi validation, password hashing, and escaped regex filters.                |
+| JWT Weaknesses            | Weak signing secret, no expiration claim, and acceptance of unsigned tokens.              | Strong environment-based secret, HS256 verification, token expiration, and rejection of `alg: none`. |
+| Headers, CORS and Cookies | Missing security headers, wildcard CORS with credentials, and insecure cookie attributes. | Helmet security headers, explicit CORS allowlist, and HttpOnly, Secure, SameSite cookie attributes.    |
+| Brute-Force Exposure      | No login rate limiting or account lockout.                                                | Rate limiting, HTTP 429 responses, and account lockout after repeated failed attempts.                 |
 
 ## Running NodeSentinel
 
@@ -305,21 +301,21 @@ Command-line flags override configuration-file values.
 
 ## CLI Options
 
-| Option | Description |
-|---|---|
-| `url` | Target base URL |
-| `-c, --config` | Load settings from a JSON file |
-| `-e, --endpoint` | Add a `METHOD:/path` endpoint |
-| `-m, --modules` | Select scanner modules |
-| `--token` | JWT to analyze |
-| `--login-path` | Endpoint used to obtain a JWT |
-| `--login-creds` | JSON login credentials |
-| `--token-field` | JSON key containing the token |
+| Option               | Description                                     |
+| -------------------- | ----------------------------------------------- |
+| `url`              | Target base URL                                 |
+| `-c, --config`     | Load settings from a JSON file                  |
+| `-e, --endpoint`   | Add a `METHOD:/path` endpoint                 |
+| `-m, --modules`    | Select scanner modules                          |
+| `--token`          | JWT to analyze                                  |
+| `--login-path`     | Endpoint used to obtain a JWT                   |
+| `--login-creds`    | JSON login credentials                          |
+| `--token-field`    | JSON key containing the token                   |
 | `--protected-path` | Protected endpoint for the unsigned-token check |
-| `--wordlist` | Additional weak-secret candidates |
-| `--timeout` | HTTP request timeout |
-| `--insecure` | Disable TLS certificate verification |
-| `-o, --output` | Output format: `text` or `json` |
+| `--wordlist`       | Additional weak-secret candidates               |
+| `--timeout`        | HTTP request timeout                            |
+| `--insecure`       | Disable TLS certificate verification            |
+| `-o, --output`     | Output format: text, json or html               |
 
 Run the following for the complete built-in help:
 
@@ -361,11 +357,11 @@ See `reports/evaluation-notes.md` and `reports/evaluation.json` for the evaluati
 
 ## Exit Codes
 
-| Code | Meaning |
-|---|---|
-| `0` | No non-informational findings |
+| Code  | Meaning                                             |
+| ----- | --------------------------------------------------- |
+| `0` | No non-informational findings                       |
 | `1` | One or more low, medium, high, or critical findings |
-| `2` | Invalid configuration or command-line input |
+| `2` | Invalid configuration or command-line input         |
 
 ## Safety Notice
 

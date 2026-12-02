@@ -17,6 +17,7 @@ OPERATORS: List[Tuple[str, Dict]] = [
     ("$gt", {"$gt": ""}),
     ("$regex", {"$regex": ".*"}),
 ]
+WHERE_PAYLOAD = "') || true || ('"
 
 REMEDIATION = (
     "Validate that inputs are plain strings, reject objects/operator keys "
@@ -94,4 +95,15 @@ class NoSQLInjectionModule(ScannerModule):
                     f"{resp.status_code}/{len(resp.content)}B. Possible injection; verify manually.",
                     REMEDIATION))
                 break
+
+        # $where / JS injection probe (runs once, independent of the operator loop)
+        if ep.location == "query":
+            resp = self._send(ep, {k: WHERE_PAYLOAD for k in ep.params})
+            if (resp is not None and resp.status_code < 400 and baseline.status_code < 400
+                    and len(resp.content) > len(baseline.content) * 1.5):
+                out.append(Finding(
+                    self.name, "Possible $where / JS injection in query parameter", "high", label,
+                    f"Payload {WHERE_PAYLOAD!r} grew response from {len(baseline.content)}B "
+                    f"to {len(resp.content)}B (baseline {baseline.status_code}, "
+                    f"payload {resp.status_code}).", REMEDIATION))
         return out

@@ -1,4 +1,3 @@
-
 # NodeSentinel — Evaluation Notes
 
 ## 1. Evaluation Objective
@@ -19,9 +18,9 @@ The evaluation focuses on HTTP security headers, CORS configuration, cookie secu
 | Scanner                | NodeSentinel                  |
 | Scanner language       | Python                        |
 | Target framework       | Node.js / Express             |
-| Vulnerable application | Pending                       |
-| Hardened application   | Pending                       |
-| Database               | Pending confirmation          |
+| Vulnerable application | demo-app/vulnerable (:3001)   |
+| Hardened application   | demo-app/secure (:3002)       |
+| Database               | MongoDB 7 (Docker)            |
 | Testing environment    | Local development environment |
 
 ## 3. Evaluation Methodology
@@ -53,24 +52,27 @@ Only controlled tests against the team's own demo applications will be performed
 
 ## 5. Planned Test Cases
 
-| ID       | Module           | Application | Expected outcome                          | Status  |
-| -------- | ---------------- | ----------- | ----------------------------------------- | ------- |
-| EVAL-001 | Security Headers | Vulnerable  | Missing headers identified                | Not run |
-| EVAL-002 | Security Headers | Hardened    | Configured headers accepted               | Not run |
-| EVAL-003 | CORS             | Vulnerable  | Unsafe CORS identified                    | Not run |
-| EVAL-004 | CORS             | Hardened    | Restricted CORS accepted                  | Not run |
-| EVAL-005 | Cookie Security  | Vulnerable  | Missing cookie attributes identified      | Not run |
-| EVAL-006 | Cookie Security  | Hardened    | Correct cookie attributes accepted        | Not run |
-| EVAL-007 | Brute Force      | Vulnerable  | Lack of observable rate limiting reported | Not run |
-| EVAL-008 | Brute Force      | Hardened    | Rate-limiting behavior observed           | Not run |
+| ID       | Module           | Application | Expected outcome                          | Status |
+| -------- | ---------------- | ----------- | ----------------------------------------- | ------ |
+| EVAL-001 | Security Headers | Vulnerable  | Missing headers identified                | Pass   |
+| EVAL-002 | Security Headers | Hardened    | Configured headers accepted               | Pass   |
+| EVAL-003 | CORS             | Vulnerable  | Unsafe CORS identified                    | Pass   |
+| EVAL-004 | CORS             | Hardened    | Restricted CORS accepted                  | Pass   |
+| EVAL-005 | Cookie Security  | Vulnerable  | Missing cookie attributes identified      | Pass   |
+| EVAL-006 | Cookie Security  | Hardened    | Correct cookie attributes accepted        | Pass   |
+| EVAL-007 | Brute Force      | Vulnerable  | Lack of observable rate limiting reported | Pass   |
+| EVAL-008 | Brute Force      | Hardened    | Rate-limiting behavior observed           | Pass   |
+| EVAL-009 | NoSQL Injection  | Vulnerable  | Login operator injection ($ne) detected   | Pass   |
+| EVAL-010 | NoSQL Injection  | Hardened    | No findings                               | Pass   |
+| EVAL-011 | NoSQL Injection  | Vulnerable  | $where injection detected                 | Pass   |
+| EVAL-012 | NoSQL Injection  | Hardened    | No findings                               | Pass   |
+| EVAL-013 | JWT              | Vulnerable  | Weak secret detected                      | Pass   |
+| EVAL-014 | JWT              | Vulnerable  | alg:none and missing exp detected         | Pass   |
+| EVAL-015 | JWT              | Hardened    | No findings                               | Pass   |
 
 ## 6. Current Evaluation Status
 
-The evaluation design and test cases have been prepared.
-
-Execution is pending completion and availability of the vulnerable and hardened Express applications.
-
-No detection rates, false-positive rates, or successful experimental results are claimed at this stage.
+All 15 test cases were executed against the demo applications. All intended vulnerabilities in the vulnerable app were detected (detection coverage 100%), and no false positives were reported against the hardened app. The only secure-app finding was informational (BRUTE-001, rate limiting observed).
 
 ## 7. Known Evaluation Limitations
 
@@ -81,3 +83,5 @@ No detection rates, false-positive rates, or successful experimental results are
 - A rate-limit response does not establish protection against every brute-force strategy.
 - Automated configuration checks do not replace manual security testing.
 - Results will be limited to the specific demo applications and test conditions used.
+- The JWT weak-secret check only finds secrets present in its wordlist.
+- Over plain HTTP, HSTS and the Secure cookie flag cannot be meaningfully evaluated.

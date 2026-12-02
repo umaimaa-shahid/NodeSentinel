@@ -99,9 +99,13 @@ class ScanEngine:
         self.findings: List[Finding] = []
         self.module_errors: List[str] = []
 
+    MODULE_ORDER = ["jwt", "nosql", "headers", "bruteforce"]  # bruteforce last
+
     @staticmethod
     def available_modules() -> List[str]:
-        return sorted(MODULE_REGISTRY)
+        order = ScanEngine.MODULE_ORDER
+        return [m for m in order if m in MODULE_REGISTRY] + \
+               sorted(m for m in MODULE_REGISTRY if m not in order)
 
     def _load(self, name: str) -> ScannerModule:
         mod_path, cls_name = MODULE_REGISTRY[name].split(":")

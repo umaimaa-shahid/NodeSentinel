@@ -41,8 +41,10 @@ def generate_html_report(target, findings):
         severity = html.escape(str(finding.get("severity", "Informational")))
         category = html.escape(str(finding.get("category", "General")))
         description = html.escape(str(finding.get("description", "No description provided.")))
-        recommendation = html.escape(str(finding.get("recommendation", "No recommendation provided.")))
-
+        evidence = html.escape(str(finding.get("evidence", "")))
+        endpoint = html.escape(str(finding.get("endpoint", "")))
+        recommendation = html.escape(str(finding.get("recommendation", "No recommendation provided."))) 
+        
         findings_html += f"""
         <div class="finding">
             <h3>{title}</h3>
@@ -52,6 +54,8 @@ def generate_html_report(target, findings):
             </p>
             <p><strong>Category:</strong> {category}</p>
             <p><strong>Description:</strong> {description}</p>
+            <p><strong>Endpoint:</strong> {endpoint}</p>
+            <p><strong>Evidence:</strong> {evidence}</p>
             <p><strong>Recommendation:</strong> {recommendation}</p>
         </div>
         """

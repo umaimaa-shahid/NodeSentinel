@@ -2,7 +2,7 @@
 {
   "project": "NodeSentinel",
   "evaluation_type": "Security module evaluation",
-  "evaluation_status": "Pending integration testing",
+  "evaluation_status": "Completed against demo-app (vulnerable :3001, hardened :3002)",
   "modules_evaluated": [
     "Security Headers",
     "CORS",
@@ -23,10 +23,10 @@
       "vulnerability_tested": "Missing HTTP security headers",
       "application_variant": "Vulnerable",
       "expected_result": "Scanner identifies missing security headers such as Content-Security-Policy and X-Frame-Options.",
-      "actual_result": null,
-      "detection_success": null,
-      "false_positives": null,
-      "execution_status": "NOT_RUN",
+      "actual_result": "HDR-001 and HDR-002 reported",
+      "detection_success": true,
+      "false_positives": 0,
+      "execution_status": "PASS",
       "limitations": [
         "HSTS should only be evaluated on HTTPS responses.",
         "X-Frame-Options may be replaced by an appropriate CSP frame-ancestors directive."
@@ -38,10 +38,10 @@
       "vulnerability_tested": "Missing or incorrectly configured security headers",
       "application_variant": "Hardened",
       "expected_result": "Scanner does not report missing headers that are correctly configured.",
-      "actual_result": null,
-      "detection_success": null,
-      "false_positives": null,
-      "execution_status": "NOT_RUN",
+      "actual_result": "No header findings",
+      "detection_success": true,
+      "false_positives": 0,
+      "execution_status": "PASS",
       "limitations": [
         "Header presence alone does not prove that the security policy is sufficiently restrictive."
       ]
@@ -52,10 +52,10 @@
       "vulnerability_tested": "Wildcard CORS origin combined with credentials",
       "application_variant": "Vulnerable",
       "expected_result": "Scanner identifies an unsafe wildcard origin and credential configuration.",
-      "actual_result": null,
-      "detection_success": null,
-      "false_positives": null,
-      "execution_status": "NOT_RUN",
+      "actual_result": "CORS-001 reported",
+      "detection_success": true,
+      "false_positives": 0,
+      "execution_status": "PASS",
       "limitations": [
         "CORS behavior depends on the actual response headers and browser enforcement.",
         "A wildcard origin with credentials may be rejected by browsers, so the finding should be interpreted as a configuration issue rather than proof of exploitable access."
@@ -67,10 +67,10 @@
       "vulnerability_tested": "Overly permissive or unrestricted CORS configuration",
       "application_variant": "Hardened",
       "expected_result": "Scanner does not report the restricted and correctly configured CORS policy as an unsafe wildcard configuration.",
-      "actual_result": null,
-      "detection_success": null,
-      "false_positives": null,
-      "execution_status": "NOT_RUN",
+      "actual_result": "No CORS findings",
+      "detection_success": true,
+      "false_positives": 0,
+      "execution_status": "PASS",
       "limitations": [
         "The scanner's tested Origin may not cover every possible origin-handling behavior."
       ]
@@ -81,10 +81,10 @@
       "vulnerability_tested": "Missing HttpOnly, Secure, or SameSite cookie attributes",
       "application_variant": "Vulnerable",
       "expected_result": "Scanner identifies missing cookie security attributes in Set-Cookie responses.",
-      "actual_result": null,
-      "detection_success": null,
-      "false_positives": null,
-      "execution_status": "NOT_RUN",
+      "actual_result": "HTTPONLY, SECURE and SAMESITE cookie findings reported",
+      "detection_success": true,
+      "false_positives": 0,
+      "execution_status": "PASS",
       "limitations": [
         "Cookie checks require an endpoint that actually returns Set-Cookie headers.",
         "Secure cookie behavior should be evaluated over HTTPS.",
@@ -97,10 +97,10 @@
       "vulnerability_tested": "Missing cookie security attributes",
       "application_variant": "Hardened",
       "expected_result": "Scanner does not report missing attributes when the relevant cookies have correctly configured flags.",
-      "actual_result": null,
-      "detection_success": null,
-      "false_positives": null,
-      "execution_status": "NOT_RUN",
+      "actual_result": "No cookie findings",
+      "detection_success": true,
+      "false_positives": 0,
+      "execution_status": "PASS",
       "limitations": [
         "Only cookies returned by the endpoints visited during scanning are evaluated."
       ]
@@ -111,10 +111,10 @@
       "vulnerability_tested": "Absence of observable login rate limiting",
       "application_variant": "Vulnerable",
       "expected_result": "Scanner reports that no rate-limiting behavior was observed after a bounded number of invalid login attempts.",
-      "actual_result": null,
-      "detection_success": null,
-      "false_positives": null,
-      "execution_status": "NOT_RUN",
+      "actual_result": "BRUTE-002 reported",
+      "detection_success": true,
+      "false_positives": 0,
+      "execution_status": "PASS",
       "limitations": [
         "A small number of requests cannot prove that rate limiting is completely absent.",
         "Rate limiting may be implemented at a proxy, gateway, or infrastructure layer.",
@@ -127,17 +127,101 @@
       "vulnerability_tested": "Login rate-limiting behavior",
       "application_variant": "Hardened",
       "expected_result": "Scanner observes rate-limiting evidence such as HTTP 429, an appropriate Retry-After header, or a relevant rate-limit signal.",
-      "actual_result": null,
-      "detection_success": null,
-      "false_positives": null,
-      "execution_status": "NOT_RUN",
+      "actual_result": "BRUTE-001 reported",
+      "detection_success": true,
+      "false_positives": 0,
+      "execution_status": "PASS",
       "limitations": [
         "A rate-limit response is evidence of rate limiting but does not establish that the implementation is effective against every brute-force strategy.",
         "HTTP 423 alone may indicate a locked account rather than rate limiting."
       ]
+    },
+    {
+      "test_id": "EVAL-009",
+      "module": "NoSQL Injection",
+      "vulnerability_tested": "Operator injection on login ($ne)",
+      "application_variant": "Vulnerable",
+      "expected_result": "High finding: authentication bypass.",
+      "actual_result": "High: operator injection accepted ($ne), baseline 401 vs 200",
+      "detection_success": true,
+      "false_positives": 0,
+      "execution_status": "PASS",
+      "limitations": ["Detection relies on status/size differences against a baseline."]
+    },
+    {
+      "test_id": "EVAL-010",
+      "module": "NoSQL Injection",
+      "vulnerability_tested": "Operator injection on login",
+      "application_variant": "Hardened",
+      "expected_result": "No findings.",
+      "actual_result": "No NoSQL findings",
+      "detection_success": true,
+      "false_positives": 0,
+      "execution_status": "PASS",
+      "limitations": ["Only the configured endpoints are tested."]
+    },
+    {
+      "test_id": "EVAL-011",
+      "module": "NoSQL Injection",
+      "vulnerability_tested": "$where / JS injection in query parameter",
+      "application_variant": "Vulnerable",
+      "expected_result": "High finding on /api/products/search.",
+      "actual_result": "High: response grew 25B to 1331B",
+      "detection_success": true,
+      "false_positives": 0,
+      "execution_status": "PASS",
+      "limitations": ["Size-based heuristic; the payload targets a specific injection pattern."]
+    },
+    {
+      "test_id": "EVAL-012",
+      "module": "NoSQL Injection",
+      "vulnerability_tested": "$where / operator injection in query parameters",
+      "application_variant": "Hardened",
+      "expected_result": "No findings.",
+      "actual_result": "No NoSQL findings",
+      "detection_success": true,
+      "false_positives": 0,
+      "execution_status": "PASS",
+      "limitations": []
+    },
+    {
+      "test_id": "EVAL-013",
+      "module": "JWT",
+      "vulnerability_tested": "Weak HMAC secret",
+      "application_variant": "Vulnerable",
+      "expected_result": "Critical finding.",
+      "actual_result": "Critical: secret matched wordlist",
+      "detection_success": true,
+      "false_positives": 0,
+      "execution_status": "PASS",
+      "limitations": ["Only finds secrets present in the wordlist."]
+    },
+    {
+      "test_id": "EVAL-014",
+      "module": "JWT",
+      "vulnerability_tested": "alg:none acceptance and missing exp",
+      "application_variant": "Vulnerable",
+      "expected_result": "Critical alg:none and medium missing-exp findings.",
+      "actual_result": "Critical alg:none accepted on /api/profile; Medium missing exp",
+      "detection_success": true,
+      "false_positives": 0,
+      "execution_status": "PASS",
+      "limitations": ["Requires a valid protected endpoint and login credentials."]
+    },
+    {
+      "test_id": "EVAL-015",
+      "module": "JWT",
+      "vulnerability_tested": "Weak secret, alg:none, expiry",
+      "application_variant": "Hardened",
+      "expected_result": "No findings.",
+      "actual_result": "No JWT findings",
+      "detection_success": true,
+      "false_positives": 0,
+      "execution_status": "PASS",
+      "limitations": ["A strong secret cannot be proven strong, only not found in the wordlist."]
     }
   ],
-  "overall_false_positives": null,
+  "overall_false_positives": 0,
   "overall_limitations": [
     "Evaluation is limited to the endpoints and responses accessible to the scanner.",
     "Detection results depend on the accuracy of the demo application's vulnerable and hardened configurations.",
@@ -145,10 +229,10 @@
     "Findings require manual interpretation and validation."
   ],
   "evaluation_summary": {
-    "total_test_cases": 8,
-    "successful_detections": null,
-    "failed_detections": null,
-    "false_positives_count": null,
-    "pending_test_cases": 8
+    "total_test_cases": 15,
+    "successful_detections": 15,
+    "failed_detections": 0,
+    "false_positives_count": 0,
+    "pending_test_cases": 0
   }
 }

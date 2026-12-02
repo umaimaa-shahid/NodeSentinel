@@ -28,7 +28,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--wordlist", help="Extra weak-secret wordlist file")
     p.add_argument("--timeout", type=float, help="Request timeout in seconds")
     p.add_argument("--insecure", action="store_true", help="Skip TLS verification")
-    p.add_argument("-o", "--output", choices=["text", "json"], default="text")
+    p.add_argument("-o", "--output", choices=["text", "json", "html"], default="text")    
     return p
 
 
@@ -56,6 +56,20 @@ def make_config(args: argparse.Namespace) -> ScanConfig:
         cfg.verify_tls = False
     return cfg
 
+def findings_as_dicts(engine):
+    out = []
+    for i, f in enumerate(engine.findings, 1):
+        out.append({
+            "id": f.finding_id or f"{f.module.upper()}-{i:03d}",
+            "title": f.title,
+            "severity": "Informational" if f.severity == "info" else f.severity.capitalize(),
+            "category": f.category or f.module,
+            "description": f.description or f.evidence,
+            "evidence": f.evidence,
+            "endpoint": f.endpoint,
+            "recommendation": f.remediation,
+        })
+    return out
 
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
@@ -66,7 +80,12 @@ def main(argv=None) -> int:
         return 2
     engine = ScanEngine(cfg)
     engine.run(args.modules.split(",") if args.modules else None)
-    print(engine.to_json() if args.output == "json" else engine.to_text())
+    
+    if args.output == "html":
+        from nodesentinel.reporter.html_report import generate_html_report
+        print(generate_html_report(cfg.target, findings_as_dicts(engine)))
+    else:
+        print(engine.to_json() if args.output == "json" else engine.to_text())
     return 2 if engine.module_errors else (1 if any(f.severity != "info" for f in engine.findings) else 0)
 
 
