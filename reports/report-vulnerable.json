@@ -1,0 +1,160 @@
+﻿{
+  "target": "http://127.0.0.1:3001",
+  "findings": [
+    {
+      "module": "jwt",
+      "title": "JWT signed with a weak/guessable HMAC secret",
+      "severity": "critical",
+      "endpoint": "token signature",
+      "evidence": "Secret matched a wordlist entry (the signing secret is guessable).",
+      "remediation": "Use a random secret of 32+ bytes from a secrets manager and rotate it; existing tokens are forgeable.",
+      "finding_id": "",
+      "description": "",
+      "category": ""
+    },
+    {
+      "module": "jwt",
+      "title": "Server accepts unsigned JWT (alg: none)",
+      "severity": "critical",
+      "endpoint": "/api/profile",
+      "evidence": "alg='none' token returned 200 while anonymous returned 401.",
+      "remediation": "Pin the allowed algorithms in your verify() call (e.g. jsonwebtoken: {algorithms: ['HS256']}).",
+      "finding_id": "",
+      "description": "",
+      "category": ""
+    },
+    {
+      "module": "nosql",
+      "title": "NoSQL operator injection accepted ($ne)",
+      "severity": "high",
+      "endpoint": "POST /api/login",
+      "evidence": "Baseline returned 401; payload $ne returned 200. Likely authentication/filter bypass.",
+      "remediation": "Validate that inputs are plain strings, reject objects/operator keys (e.g. express-mongo-sanitize), and use schema-typed queries.",
+      "finding_id": "",
+      "description": "",
+      "category": ""
+    },
+    {
+      "module": "nosql",
+      "title": "Possible $where / JS injection in query parameter",
+      "severity": "high",
+      "endpoint": "GET /api/products/search",
+      "evidence": "Payload \"') || true || ('\" grew response from 25B to 1331B (baseline 200, payload 200).",
+      "remediation": "Validate that inputs are plain strings, reject objects/operator keys (e.g. express-mongo-sanitize), and use schema-typed queries.",
+      "finding_id": "",
+      "description": "",
+      "category": ""
+    },
+    {
+      "module": "jwt",
+      "title": "JWT has no expiry (exp) claim",
+      "severity": "medium",
+      "endpoint": "token claims",
+      "evidence": "Token never expires if stolen.",
+      "remediation": "Set a short 'exp' (e.g. 15 min) and use refresh tokens.",
+      "finding_id": "",
+      "description": "",
+      "category": ""
+    },
+    {
+      "module": "headers",
+      "title": "Content-Security-Policy header missing",
+      "severity": "medium",
+      "endpoint": "http://127.0.0.1:3001",
+      "evidence": "Content-Security-Policy header was not present.",
+      "remediation": "Define and configure a restrictive Content-Security-Policy appropriate for the application.",
+      "finding_id": "HDR-001",
+      "description": "The response does not include a Content-Security-Policy header. A suitable CSP can help reduce the impact of certain content injection attacks.",
+      "category": "HTTP Security"
+    },
+    {
+      "module": "headers",
+      "title": "Clickjacking protection missing",
+      "severity": "medium",
+      "endpoint": "http://127.0.0.1:3001",
+      "evidence": "Neither X-Frame-Options nor CSP frame-ancestors was found.",
+      "remediation": "Configure X-Frame-Options or use the CSP frame-ancestors directive to control which sites can embed the page.",
+      "finding_id": "HDR-002",
+      "description": "The response does not include X-Frame-Options or a Content-Security-Policy frame-ancestors directive.",
+      "category": "HTTP Security"
+    },
+    {
+      "module": "headers",
+      "title": "Wildcard CORS origin used with credentials",
+      "severity": "medium",
+      "endpoint": "http://127.0.0.1:3001",
+      "evidence": "Access-Control-Allow-Origin: *; Access-Control-Allow-Credentials: true",
+      "remediation": "Use an explicit allowlist of trusted origins. Do not combine a wildcard origin with credentialed requests.",
+      "finding_id": "CORS-001",
+      "description": "The server returns a wildcard Access-Control-Allow-Origin value together with Access-Control-Allow-Credentials: true. Browsers reject this combination, but it indicates an inconsistent CORS configuration.",
+      "category": "CORS"
+    },
+    {
+      "module": "headers",
+      "title": "Cookie session_id missing HttpOnly",
+      "severity": "medium",
+      "endpoint": "http://127.0.0.1:3001",
+      "evidence": "session_id=demo-guest-session; Path=/",
+      "remediation": "Set the HttpOnly attribute on cookies that do not need to be accessed by JavaScript.",
+      "finding_id": "COOKIE-001-HTTPONLY",
+      "description": "The cookie does not include the HttpOnly attribute. Client-side scripts may be able to access it.",
+      "category": "Cookies"
+    },
+    {
+      "module": "headers",
+      "title": "Cookie session_id missing Secure",
+      "severity": "medium",
+      "endpoint": "http://127.0.0.1:3001",
+      "evidence": "session_id=demo-guest-session; Path=/",
+      "remediation": "Set the Secure attribute so the cookie is only sent over HTTPS.",
+      "finding_id": "COOKIE-001-SECURE",
+      "description": "The cookie does not include the Secure attribute.",
+      "category": "Cookies"
+    },
+    {
+      "module": "bruteforce",
+      "title": "No login rate limiting observed",
+      "severity": "medium",
+      "endpoint": "http://127.0.0.1:3001/api/login",
+      "evidence": "5 bounded test requests were sent. No HTTP 429, HTTP 423, Retry-After header, or exhausted X-RateLimit-Remaining value was observed.",
+      "remediation": "Implement login rate limiting, progressive delays, and appropriate account protection. Avoid relying on a single control.",
+      "finding_id": "BRUTE-002",
+      "description": "The login endpoint accepted 5 test request(s) without an identifiable rate-limit or lockout response.",
+      "category": "Brute Force Protection"
+    },
+    {
+      "module": "nosql",
+      "title": "Behaviour changes with operator payload ($ne)",
+      "severity": "low",
+      "endpoint": "GET /api/users/search",
+      "evidence": "Baseline 200/22B vs 200/324B. Possible injection; verify manually.",
+      "remediation": "Validate that inputs are plain strings, reject objects/operator keys (e.g. express-mongo-sanitize), and use schema-typed queries.",
+      "finding_id": "",
+      "description": "",
+      "category": ""
+    },
+    {
+      "module": "nosql",
+      "title": "Behaviour changes with operator payload ($ne)",
+      "severity": "low",
+      "endpoint": "GET /api/products/search",
+      "evidence": "Baseline 200/25B vs 200/1331B. Possible injection; verify manually.",
+      "remediation": "Validate that inputs are plain strings, reject objects/operator keys (e.g. express-mongo-sanitize), and use schema-typed queries.",
+      "finding_id": "",
+      "description": "",
+      "category": ""
+    },
+    {
+      "module": "headers",
+      "title": "Cookie session_id missing SameSite",
+      "severity": "low",
+      "endpoint": "http://127.0.0.1:3001",
+      "evidence": "session_id=demo-guest-session; Path=/",
+      "remediation": "Set an appropriate SameSite value, such as Lax or Strict, based on the application's requirements.",
+      "finding_id": "COOKIE-001-SAMESITE",
+      "description": "The cookie does not explicitly define a SameSite policy.",
+      "category": "Cookies"
+    }
+  ],
+  "errors": []
+}
